@@ -19,22 +19,25 @@ module.exports = (deployer, network, liveAccounts) => {
         // Deploy the Avastar Teleporter, Prime Minter, and Metadata contracts
         console.log("Deploying contracts...");
         const avastarTeleporter = await deployer.deploy(AvastarTeleporter);
-        const avastarPrimeMinter = await deployer.deploy(
-            AvastarPrimeMinter,
-            avastarTeleporter.address
-        );
-        const avastarMetadata = await deployer.deploy(
-            AvastarMetadata,
-            avastarTeleporter.address,
-            constants.MEDIA_URI_BASE[environment],
-            constants.VIEW_URI_BASE[environment],
-            constants.TOKEN_URI_BASE[environment]
-        );
+        const avastarPrimeMinter = await deployer.deploy(AvastarPrimeMinter);
+        const avastarMetadata = await deployer.deploy(AvastarMetadata);
 
         // Prepare the Avastar Metadata contract for use
         console.log("----------------------------------");
         console.log("Preparing AvastarMetadata contract");
         console.log("----------------------------------");
+        console.log("Set teleporter contract address");
+        await avastarMetadata.setTeleporterContract(avastarTeleporter.address);
+
+        console.log("Set Token URI Base");
+        await avastarMetadata.setTokenUriBase(constants.TOKEN_URI_BASE[environment]);
+
+        console.log("Set View URI Base");
+        await avastarMetadata.setViewUriBase(constants.VIEW_URI_BASE[environment]);
+
+        console.log("Set Media URI Base");
+        await avastarMetadata.setMediaUriBase(constants.MEDIA_URI_BASE[environment]);
+
         console.log("Add admins");
         promises = admins.map( admin => avastarMetadata.addSysAdmin(admin));
         await Promise.all(promises);
@@ -51,8 +54,10 @@ module.exports = (deployer, network, liveAccounts) => {
         promises.concat(owners.map(owner => avastarTeleporter.addOwner(owner)));
         promises.concat(minters.map(minter => avastarTeleporter.addMinter(minter)));
         await Promise.all(promises);
+
         console.log("Set metadata contract address");
         await avastarTeleporter.setMetadataContractAddress(avastarMetadata.address);
+
         console.log("Unpause\n");
         await avastarTeleporter.unpause();
 
@@ -60,14 +65,19 @@ module.exports = (deployer, network, liveAccounts) => {
         console.log("-------------------------------------");
         console.log("Preparing AvastarPrimeMinter contract");
         console.log("-------------------------------------");
+
+        console.log("Set teleporter contract address");
+        await avastarPrimeMinter.setTeleporterContract(avastarTeleporter.address);
+
         console.log("Add admins, owners, minters");
         promises = admins.map(admin => avastarPrimeMinter.addSysAdmin(admin));
         promises.concat(owners.map(owner => avastarPrimeMinter.addOwner(owner)));
         promises.concat(minters.map(minter => avastarPrimeMinter.addMinter(minter)));
+
         console.log("Set current generation");
         await avastarPrimeMinter.setCurrentGeneration(generation); // auto resets sets series
+
         console.log("Unpause\n");
         await avastarPrimeMinter.unpause();
-
     });
 };
